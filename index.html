@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sinusoida na posuvníky</title>
+<meta name="claude:search" content="Interaktivní graf funkce y = a·sin(bx + c) s posuvníky pro a, b, c. Žák funkci zkoumá nebo v tréninku nastavuje posuvníky podle náhodně vygenerovaného grafu. Česky, pro střední školu, goniometrické funkce, amplituda, perioda, fázový posun.">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#14161a;--mut:#5d6470;--grid:#e3e5ea;--axis:#8a909b;--me:#2a78d6;--goal:#eb6834;--line:#d5d8de;--ok:#0a7a3d;--bad:#b3261e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#101113;--card:#191919;--ink:#f0f1f3;--mut:#a3a9b4;--grid:#2c2e33;--axis:#737984;--me:#3987e5;--goal:#d95926;--line:#383b42;--ok:#4cc77d;--bad:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:12px}
+h1{font-size:1.25rem;margin:4px 0 10px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+button:disabled,input:disabled{opacity:.35;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>.tabs,.levels{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.tabs button{flex:1}.levels button{flex:1;font-size:.9rem;padding:0 6px}[hidden]{display:none!important}</style>
+<h1>Sinusoida: y = a · sin(bx + c)</h1>
+<div class="tabs">
+  <button id="tExp" class="on">Zkoumej</button>
+  <button id="tTrain">Trénink</button>
+</div>
+<style>.types{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px}
+.types button{grid-column:span 2;font-size:.9rem;padding:4px 6px;line-height:1.2}.types button:nth-child(n+4){grid-column:span 3}
+.graph.free{position:static}
+#task{margin:0 2px 10px;font-weight:650}#task big{display:block;font-size:1.2rem;text-align:center;margin-top:4px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.opts button{padding:6px}
+.opts canvas{height:130px;min-height:0}.opts h2{grid-column:1/-1;font-size:.95rem;margin:4px 2px 0;color:var(--mut)}
+.opts button.right{border:3px solid var(--ok)}.opts button.wrong{border:3px solid var(--bad)}
+.opts button:disabled{opacity:1}
+@media (max-width:420px){.opts.forms{grid-template-columns:1fr}}</style>
+<div class="types" id="types" hidden>
+  <button data-t="match" class="on">1 · Překryj graf</button>
+  <button data-t="props">2 · Sestav podle popisu</button>
+  <button data-t="formula">3 · Vyber předpis</button>
+  <button data-t="graph">4 · Vyber graf</button>
+  <button data-t="read">5 · Urči vlastnosti</button>
+</div>
+<div class="levels" id="levels" hidden>
+  <button data-l="1" class="on">Lehké: a, b</button>
+  <button data-l="2">Střední: a, c</button>
+  <button data-l="3">Těžké: a, b, c</button>
+</div>
+
+<style>.graph{position:sticky;top:0;z-index:2;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+#formula{font-size:1.15rem;font-weight:650;text-align:center;font-variant-numeric:tabular-nums}
+.legend{display:flex;justify-content:center;gap:14px;font-size:.85rem;color:var(--mut);flex-wrap:wrap}
+.legend i{display:inline-block;width:20px;border-top:3px solid;vertical-align:middle;margin-right:5px}
+canvas{display:block;width:100%;height:min(38vh,340px);min-height:200px}</style>
+<div id="task" hidden></div>
+<div class="graph">
+  <div id="formula"></div>
+  <canvas id="cv" role="img" aria-label="Graf funkce"></canvas>
+  <div class="legend">
+    <span id="lgMe"><i style="border-color:var(--me)"></i>tvoje funkce</span>
+    <span id="lgRef"><i style="border-color:var(--axis);border-top-style:dashed"></i>y = sin x</span>
+    <span id="lgGoal" hidden><i style="border-color:var(--goal)"></i>cílový graf</span>
+  </div>
+</div>
+
+<style>.ctl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-top:10px}
+.row{display:grid;grid-template-columns:4.6em 44px 1fr 44px;gap:8px;align-items:center;margin:4px 0}
+.row label{font-weight:650;font-variant-numeric:tabular-nums}
+.row button{padding:0;font-size:1.3rem}
+input[type=range]{width:100%;height:36px;accent-color:var(--me);margin:0}</style>
+<div class="ctl" id="ctl"></div>
+
+<style>.panel{margin-top:10px}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.facts div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.facts small{display:block;color:var(--mut)}.facts b{font-size:1.1rem}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+#msg{font-weight:650;min-height:1.5em;margin:8px 2px}#score{color:var(--mut)}</style>
+<div class="panel facts" id="facts"></div>
+<div class="panel" id="train" hidden>
+  <div id="opts"></div>
+  <div class="actions">
+    <button id="check" class="on">Zkontrolovat</button>
+    <button id="show">Ukázat řešení</button>
+    <button id="next">Nová úloha</button>
+  </div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="score"></div>
+</div>
+</main>
+<script>
+const PI=Math.PI, $=id=>document.getElementById(id);
+// c se ukládá v násobcích π/12
+const P={a:{min:-3,max:3,step:.1,val:1},b:{min:.5,max:4,step:.5,val:1},c:{min:-12,max:12,step:1,val:0}};
+let mode='exp', type='match', level=1, goal=null, solved=0, done=0, closed=false, picks=[];
+const sliders=()=>mode==='exp'||type==='match'||type==='props';
+
+const num=v=>String(Math.round(v*100)/100).replace('.',',').replace('-','−');
+function piFrac(n,d){ // n·π/d
+  if(n===0)return'0';
+  const g=(x,y)=>y?g(y,x%y):Math.abs(x), k=g(n,d); n/=k; d/=k;
+  return (n<0?'−':'')+(Math.abs(n)===1?'':Math.abs(n))+'π'+(d===1?'':'/'+d);
+}
+function formula(a,b,c){
+  const A=a===1?'':a===-1?'−':num(a)+' · ';
+  const B=b===1?'x':num(b)+'x';
+  const C=c===0?'':(c>0?' + ':' − ')+piFrac(Math.abs(c),12);
+  return `y = ${A}sin${c===0?' '+B:'('+B+C+')'}`;
+}
+const f=(p,x)=>p.a*Math.sin(p.b*x+p.c*PI/12);
+const cur=()=>({a:P.a.val,b:P.b.val,c:P.c.val});
+
+for(const k of ['a','b','c']){
+  const p=P[k], row=document.createElement('div');
+  row.className='row';
+  row.innerHTML=`<label for="r_${k}" id="l_${k}"></label><button aria-label="zmenšit ${k}">−</button><input type="range" id="r_${k}" min="${p.min}" max="${p.max}" step="${p.step}"><button aria-label="zvětšit ${k}">+</button>`;
+  const [m,inp,pl]=[row.children[1],row.children[2],row.children[3]];
+  const set=v=>{p.val=Math.round(Math.min(p.max,Math.max(p.min,v))*10)/10;$('msg').textContent='';render()};
+  inp.oninput=()=>set(+inp.value);
+  m.onclick=()=>set(p.val-p.step);
+  pl.onclick=()=>set(p.val+p.step);
+  p.els=[m,inp,pl];
+  $('ctl').appendChild(row);
+}
+
+function render(){
+  for(const k in P){
+    P[k].els[1].value=P[k].val;
+    $('l_'+k).textContent=k+' = '+(k==='c'?piFrac(P.c.val,12):num(P[k].val));
+  }
+  const {a,b,c}=cur();
+  $('formula').textContent=sliders()?formula(a,b,c):type==='read'?formula(goal.a,goal.b,goal.c):'';
+  $('facts').hidden=mode!=='exp';
+  if(mode==='exp'){
+    const T=piFrac(4,Math.round(2*b)); // 2π/b
+    const s=a===0?null:-c, sd=Math.round(12*b); // posun −c/b
+    const shift=a===0?'—':c===0?'žádný':piFrac(Math.round(2*s),2*sd)+(s>0?' (doprava)':' (doleva)');
+    $('facts').innerHTML=[['Amplituda |a|',num(Math.abs(a))],['Perioda 2π / b',a===0?'—':T],['Posun −c / b',shift],['Obor hodnot',a===0?'{0}':`⟨−${num(Math.abs(a))}; ${num(Math.abs(a))}⟩`]]
+      .map(([t,v])=>`<div><small>${t}</small><b>${v}</b></div>`).join('');
+  }
+  draw();
+}
+
+function draw(){
+  const tr=mode==='train', curves=[];
+  if(!tr)curves.push([Math.sin,'--axis',1.5,[5,5]]);
+  else if(type==='match'||type==='formula'||closed)curves.push([x=>f(goal,x),'--goal',6]);
+  if(sliders())curves.push([x=>f(cur(),x),'--me',2.5]);
+  if(!$('cv').closest('[hidden]'))plot($('cv'),curves);
+  if(tr&&type==='graph')document.querySelectorAll('#opts canvas').forEach((c,i)=>plot(c,[[x=>f(picks[i],x),'--me',2.5]]));
+  if(tr)$('lgGoal').hidden=!(type==='match'||type==='formula'||closed);
+}
+function plot(cv,curves){
+  const r=window.devicePixelRatio||1, W=cv.clientWidth, H=cv.clientHeight;
+  cv.width=W*r; cv.height=H*r;
+  const g=cv.getContext('2d'); g.scale(r,r);
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const xm=2*PI, ym=3.4, L=22, R=8, T=6, B=20;
+  const X=x=>L+(x+xm)/(2*xm)*(W-L-R), Y=y=>T+(ym-y)/(2*ym)*(H-T-B);
+  const seg=(x1,y1,x2,y2,col)=>{g.strokeStyle=col;g.lineWidth=1;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
+  g.font='12px system-ui,sans-serif'; g.fillStyle=css('--mut');
+  g.textAlign='right'; g.textBaseline='middle';
+  for(let y=-3;y<=3;y++){seg(L,Y(y),W-R,Y(y),css(y?'--grid':'--axis'));g.fillText(num(y),L-5,Y(y))}
+  g.textAlign='center'; g.textBaseline='top';
+  for(let n=-4;n<=4;n++){
+    const x=n*PI/2; seg(X(x),T,X(x),H-B,css(n?'--grid':'--axis'));
+    if(W>520||(W>250?n%2===0:n%4===0)){g.textAlign=n===4?'right':n===-4?'left':'center';g.fillText(piFrac(n,2),X(x),H-B+5)}
+  }
+  for(const [fn,col,w,dash] of curves){
+    g.strokeStyle=css(col);g.lineWidth=w;g.setLineDash(dash||[]);g.lineJoin='round';g.beginPath();
+    for(let i=0;i<=600;i++){const x=-xm+2*xm*i/600; i?g.lineTo(X(x),Y(fn(x))):g.moveTo(X(x),Y(fn(x)))}
+    g.stroke();g.setLineDash([]);
+  }
+}
+
+const rnd=arr=>arr[Math.floor(Math.random()*arr.length)];
+const same=(p,q)=>{for(let i=0;i<50;i++){const x=i*.263-6;if(Math.abs(f(p,x)-f(q,x))>1e-6)return false}return true};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const BS=[.5,1,1.5,2,3,4], SH=[-9,-8,-6,-4,-3,-2,2,3,4,6,8,9];
+function randomFn(){
+  const amps=level===3?[-3,-2.5,-2,-1.5,-1,-.5,.5,1,1.5,2,2.5,3]:[.5,1,1.5,2,2.5,3];
+  return {a:rnd(amps),b:level===2?1:rnd(BS),c:level===1?0:rnd(SH)};
+}
+// tři chybné možnosti, které se liší od správné i mezi sebou
+function choices(){
+  const list=[goal];
+  while(list.length<4){
+    const p={...goal}, k=rnd(level===1?['a','b']:level===2?['a','c']:['a','b','c']);
+    if(k==='a')p.a=rnd([-p.a,p.a+1,p.a-1,p.a+.5]);
+    if(k==='b')p.b=rnd(BS);
+    if(k==='c')p.c=rnd([-p.c,p.c+6,p.c-6,rnd(SH)]);
+    if(p.a!==0&&Math.abs(p.a)<=3&&Math.abs(p.c)<=12&&!list.some(q=>same(p,q)))list.push(p);
+  }
+  return shuffle(list);
+}
+const period=b=>piFrac(4,Math.round(2*b));
+const shiftVal=p=>-p.c/(12*p.b); // v násobcích π
+function shiftText(v){
+  if(Math.abs(v)<1e-9)return'žádný';
+  for(let d=1;d<=48;d++)if(Math.abs(v*d-Math.round(v*d))<1e-9)return piFrac(Math.round(Math.abs(v)*d),d)+(v>0?' doprava':' doleva');
+}
+function newTask(){
+  const old=goal;
+  do{goal=randomFn()}while((old&&same(goal,old))||same(goal,{a:1,b:1,c:0}));
+  P.a.val=1;P.b.val=1;P.c.val=0;closed=false;
+  P.b.els.forEach(e=>e.disabled=level===2);
+  P.c.els.forEach(e=>e.disabled=level===1);
+  const task=$('task'), box=$('opts');box.innerHTML='';box.className='opts';picks=[];
+  $('ctl').hidden=!sliders();
+  $('check').hidden=$('show').hidden=!(sliders()||type==='read');
+  document.querySelector('.graph').hidden=type==='graph'||type==='read';
+  document.querySelector('.graph').classList.toggle('free',!sliders());
+  $('lgMe').hidden=!sliders();
+  if(type==='match')task.textContent='Nastav posuvníky tak, aby se tvůj graf přesně překryl s oranžovým.';
+  if(type==='props'){
+    const items=['amplituda '+num(Math.abs(goal.a)),'perioda '+period(goal.b)];
+    if(level>1)items.push('posun '+shiftText(shiftVal(goal)));
+    if(level===3)items.push(goal.a>0?'a je kladné':'a je záporné');
+    task.innerHTML=`Sestav funkci s těmito vlastnostmi:<big>${items.join(', ')}</big>`;
+  }
+  if(type==='formula'){
+    task.textContent='Který předpis patří k oranžovému grafu?';box.classList.add('forms');
+    picks=choices();
+    picks.forEach((p,i)=>addOption(box,formula(p.a,p.b,p.c),()=>pickCurve(i),i));
+  }
+  if(type==='graph'){
+    task.innerHTML=`Který graf patří k funkci?<big>${formula(goal.a,goal.b,goal.c)}</big>`;
+    picks=choices();
+    picks.forEach((p,i)=>addOption(box,`<b>${'ABCD'[i]}</b><canvas></canvas>`,()=>pickCurve(i),i));
+  }
+  if(type==='read'){
+    task.textContent='Urči vlastnosti funkce. V každé skupině vyber jednu možnost.';
+    const A=Math.abs(goal.a), T=2/goal.b, s=shiftVal(goal);
+    addGroup(box,'Amplituda',num(A),[.5,1,1.5,2,2.5,3].map(num));
+    addGroup(box,'Perioda',period(goal.b),BS.map(period));
+    if(level>1){
+      // nesprávné posuny se nesmí lišit jen o násobek půlperiody
+      const wrong=[-s,s+.5,s-.5,s*2,s+.25,s-.25,s+1/3,s-1/3].filter(v=>{const k=(v-s)/(T/2);return Math.abs(k-Math.round(k))>1e-6});
+      addGroup(box,'Posun −c / b',shiftText(s),wrong.map(shiftText));
+    }
+  }
+  $('msg').textContent='';$('check').disabled=$('show').disabled=false;
+  render();score();
+}
+function addOption(box,html,fn,i){
+  const b=document.createElement('button');b.innerHTML=html;b.onclick=fn;b.dataset.i=i;box.appendChild(b);return b;
+}
+function addGroup(box,title,right,pool){
+  const h=document.createElement('h2');h.textContent=title;box.appendChild(h);
+  const others=shuffle([...new Set(pool)].filter(v=>v!==right)).slice(0,3);
+  shuffle([right,...others]).forEach(v=>{
+    const b=addOption(box,v,()=>{
+      box.querySelectorAll(`[data-g="${title}"]`).forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+    });
+    b.dataset.g=title;if(v===right)b.dataset.ok=1;
+  });
+}
+function finish(ok){
+  if(!closed){done++;if(ok)solved++;closed=true;score()}
+  $('check').disabled=$('show').disabled=true;
+  if(type==='read')document.querySelector('.graph').hidden=false;
+  render();
+}
+function pickCurve(i){
+  const ok=same(picks[i],goal);
+  [...$('opts').children].forEach((b,j)=>{b.disabled=true;if(same(picks[j],goal))b.classList.add('right')});
+  if(!ok)$('opts').children[i].classList.add('wrong');
+  finish(ok);
+  say(ok?'✓ Správně!':'✗ Špatně. Správná možnost je zeleně orámovaná.',ok?'--ok':'--bad');
+}
+function revealRead(){
+  $('opts').querySelectorAll('button').forEach(b=>{
+    if(b.dataset.ok)b.classList.add('right');else if(b.classList.contains('on'))b.classList.add('wrong');
+    b.classList.remove('on');b.disabled=true;
+  });
+}
+function score(){$('score').textContent=`Vyřešeno ${solved} z ${done} úloh`}
+const say=(t,col)=>{$('msg').textContent=t;$('msg').style.color=col?`var(${col})`:''};
+
+$('check').onclick=()=>{
+  if(type==='read'){
+    const sel=[...$('opts').querySelectorAll('button.on')], need=$('opts').querySelectorAll('h2').length;
+    if(sel.length<need){say('Nejdřív vyber odpověď v každé skupině.');return}
+    const ok=sel.every(b=>b.dataset.ok);
+    revealRead();finish(ok);
+    say(ok?'✓ Správně!':'✗ Něco nesedí. Správné odpovědi jsou zeleně.',ok?'--ok':'--bad');return;
+  }
+  const p=cur();
+  if(same(p,goal)){
+    finish(true);say('✓ Správně! '+formula(goal.a,goal.b,goal.c),'--ok');return;
+  }
+  let h;
+  if(Math.abs(p.a)!==Math.abs(goal.a))h='Zkontroluj amplitudu: jak vysoko graf dosahuje?';
+  else if(p.b!==goal.b)h='Amplituda sedí. Zkontroluj periodu: za jak dlouho se graf opakuje?';
+  else h=level===1?'Skoro! Podívej se na znaménko a.':'Amplituda i perioda sedí. Zkontroluj posun a znaménko a.';
+  say('✗ '+h,'--bad');
+};
+$('show').onclick=()=>{
+  if(type==='read'){revealRead();finish(false);say('Řešení je zeleně.');return}
+  P.a.val=goal.a;P.b.val=goal.b;P.c.val=goal.c;
+  finish(false);say('Řešení: '+formula(goal.a,goal.b,goal.c));
+};
+$('next').onclick=newTask;
+
+function setMode(m){
+  mode=m;
+  $('tExp').className=m==='exp'?'on':'';$('tTrain').className=m==='train'?'on':'';
+  $('types').hidden=$('task').hidden=$('levels').hidden=$('train').hidden=$('lgGoal').hidden=m==='exp';
+  $('lgRef').hidden=m!=='exp';
+  if(m==='train')newTask();
+  else{
+    for(const k in P)P[k].els.forEach(e=>e.disabled=false);
+    $('ctl').hidden=$('lgMe').hidden=false;
+    const gr=document.querySelector('.graph');gr.hidden=false;gr.classList.remove('free');
+    P.a.val=1;P.b.val=1;P.c.val=0;render();
+  }
+}
+$('tExp').onclick=()=>setMode('exp');
+$('tTrain').onclick=()=>setMode('train');
+document.querySelectorAll('#levels button').forEach(btn=>btn.onclick=()=>{
+  level=+btn.dataset.l;
+  document.querySelectorAll('#levels button').forEach(x=>x.className=x===btn?'on':'');
+  newTask();
+});
+document.querySelectorAll('#types button').forEach(btn=>btn.onclick=()=>{
+  type=btn.dataset.t;
+  document.querySelectorAll('#types button').forEach(x=>x.className=x===btn?'on':'');
+  newTask();
+});
+addEventListener('resize',draw);
+matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',draw);
+render();
+</script>
+</body>
+</html>
